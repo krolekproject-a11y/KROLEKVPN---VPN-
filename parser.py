@@ -13,7 +13,7 @@ ANNOUNCE = ("Черный список 🏴 - обычный VPN.\n"
             "Белый список 🏳️ - обход глушилок.\n"
             "Подробнее прочитайте здесь ↗️")
 ANNOUNCE_URL = ""  # ссылка для «здесь»
-THREADS = 10     # на Android больше не стоит
+THREADS = 60 if os.getenv("GITHUB_ACTIONS") else 10  # на Android больше не стоит
 XRAY = shutil.which("xray") or os.path.abspath("xray")
 HYSTERIA = shutil.which("hysteria") or os.path.abspath("hysteria")
 HY = ("hysteria2://", "hy2://")
@@ -149,6 +149,10 @@ def check(item):
                    "inbounds": [{"listen": "127.0.0.1", "port": port, "protocol": "http"}],
                    "outbounds": [outbound(link)]}
             cmd = [XRAY, "run", "-c"]
+            out = cfg["outbounds"][0]
+            if out.get("streamSettings", {}).get("network") not in ("kcp", "quic"):
+                srv = (out["settings"].get("vnext") or out["settings"]["servers"])[0]
+                socket.create_connection((srv["address"], srv["port"]), 3).close()  # мёртвые отсеиваем сразу
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
             json.dump(cfg, f)
             path = f.name
@@ -163,15 +167,15 @@ def check(item):
         proxy = f"http://127.0.0.1:{port}"
         web = urllib.request.build_opener(urllib.request.ProxyHandler({"http": proxy, "https": proxy}))
         start = time.time()
-        web.open("https://www.gstatic.com/generate_204", timeout=8).read()
+        web.open("https://www.gstatic.com/generate_204", timeout=6).read()
         ms = time.time() - start
         try:
-            web.open("https://api.telegram.org", timeout=8).read(1)
+            web.open("https://api.telegram.org", timeout=6).read(1)
             tg = True
         except Exception:
             tg = False
         try:  # страна по IP, с которого сервер выходит в интернет
-            geo = json.load(web.open("http://ip-api.com/json/?lang=ru&fields=country,countryCode", timeout=8))
+            geo = json.load(web.open("http://ip-api.com/json/?lang=ru&fields=country,countryCode", timeout=6))
             country = geo["country"]
             flag = "".join(chr(0x1F1E6 + ord(c) - 65) for c in geo["countryCode"])
         except Exception:
@@ -228,7 +232,7 @@ def main():
                 print(f"{i}/{len(items)}, рабочих: {len(good)}")
     if not good:
         raise SystemExit("Рабочих не найдено, старый sub.txt не тронут.")
-    save("sub.txt", "KrolekVPN", ANNOUNCE, [r[2] for r in good], ANNOUNCE_URL)
+    save("sub.txt", "KrolekVPN", ANNOUNCE, [r[2] for r in sorted(good)], ANNOUNCE_URL)
     telegram = [r[2] for r in sorted(good) if r[1]][:3]  # 3 самых быстрых
     if telegram:
         save("tg.txt", "🐇ТОЛЬКО TELEGRAM",
