@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Берёт подписки wl/bl, проверяет через Xray, переименовывает и пишет sub.txt."""
+from datetime import datetime, timedelta, timezone
 import base64, json, os, re, shutil, socket, subprocess, tempfile, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlsplit, parse_qs, unquote, quote
@@ -18,6 +19,31 @@ XRAY = shutil.which("xray") or os.path.abspath("xray")
 HYSTERIA = shutil.which("hysteria") or os.path.abspath("hysteria")
 HY = ("hysteria2://", "hy2://")
 LINK = re.compile(r"(?:vless|vmess|trojan|ss|hysteria2|hy2)://[^\r\n]+")
+
+
+def now_msk():
+    return datetime.now(timezone(timedelta(hours=3)))
+
+
+HOLIDAY = (now_msk().month, now_msk().day) in ((12, 31), (1, 1))
+if HOLIDAY:  # в праздники больше источников
+    RKP = "https://raw.githubusercontent.com/RKPchannel/RKP_bypass_configs/main/"
+    SOURCES += [(RKP + "whitelist.txt", "Белый список 🏳️"), (RKP + "blacklist.txt", "Черный список 🏴")]
+
+
+def rename(link, name):
+    if link.startswith("vmess://"):
+        j = json.loads(b64(link[8:]))
+        j["ps"] = name
+        return "vmess://" + base64.b64encode(json.dumps(j).encode()).decode()
+    return link.split("#")[0] + "#" + quote(name)
+
+
+def decorate(links):  # особые названия трёх первых рабочих серверов
+    names = ["📅❄️Праздничные серверы уже здесь" if HOLIDAY else "📅❄️Больше серверов будут 31.12",
+             "📅🔄Обновлено: " + now_msk().strftime("%d.%m %H:%M") + " МСК",
+             "⏳🔄Трафик: безлимит"]
+    return [rename(l, n) for l, n in zip(links, names)] + links[3:]
 
 
 def b64(s):
@@ -212,6 +238,8 @@ def encode(text):
 
 
 def save(path, title, announce, links, url=""):
+    if path == "sub.txt":
+        links = decorate(links)
     head = ["#profile-title: " + encode(title),
             "#profile-update-interval: 1",   # Happ обновляет каждый час
             "#announce: " + encode(announce)]
