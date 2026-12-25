@@ -135,6 +135,17 @@ def label_by_name(link):
     return "Белый список 🏳️" if white else "Черный список 🏴"
 
 
+def flat(cfg):
+    for o in cfg.get("outbounds", []):
+        s = o["settings"]
+        if "vnext" in s:
+            v = s["vnext"][0]
+            o["settings"] = {"address": v["address"], "port": v["port"], **v["users"][0]}
+        elif "servers" in s:
+            o["settings"] = s["servers"][0]
+    return cfg
+
+
 def check(item):
     link, label = item
     proc = path = None
@@ -154,7 +165,7 @@ def check(item):
                 srv = (out["settings"].get("vnext") or out["settings"]["servers"])[0]
                 socket.create_connection((srv["address"], srv["port"]), 3).close()  # мёртвые отсеиваем сразу
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
-            json.dump(cfg, f)
+            json.dump(flat(cfg), f)
             path = f.name
         proc = subprocess.Popen(cmd + [path],
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
