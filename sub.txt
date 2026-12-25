@@ -1,4 +1,4 @@
 #profile-title: base64:S3JvbGVrVlBO
 #profile-update-interval: 1
 #announce: base64:0KfQtdGA0L3Ri9C5INGB0L/QuNGB0L7QuiDwn4+0IC0g0L7QsdGL0YfQvdGL0LkgVlBOLgrQkdC10LvRi9C5INGB0L/QuNGB0L7QuiDwn4+z77iPIC0g0L7QsdGF0L7QtCDQs9C70YPRiNC40LvQvtC6LgrQn9C+0LTRgNC+0LHQvdC10LUg0L/RgNC+0YfQuNGC0LDQudGC0LUg0LfQtNC10YHRjCDihpfvuI8=
-vless://f8463d2c-67dc-4c58-9843-e93efe1e9610@87.242.127.51:10469?flow=xtls-rprx-vision&security=reality&sni=bg-adapt.static-s3.org&fp=firefox&pbk=LhcTGnqGTs7rJgD52NUKBWH3-mPJBdkMJKLmz-M4jnk&sid=486a1a9c7288b70e#%F0%9F%93%85%E2%9D%84%EF%B8%8F%D0%91%D0%BE%D0%BB%D1%8C%D1%88%D0%B5%20%D1%81%D0%B5%D1%80%D0%B2%D0%B5%D1%80%D0%BE%D0%B2%20%D0%B1%D1%83%D0%B4%D1%83%D1%82%2031.12
+vless://953b1e3b-89c6-4c44-9cd7-1d44c2f5dbfc@217.16.29.65:10443?security=tls&sni=web.max.vapery.ru&alpn=http%2F1.1&fp=firefox&type=ws&path=%2Fmediansk#%F0%9F%93%85%E2%9D%84%EF%B8%8F%D0%91%D0%BE%D0%BB%D1%8C%D1%88%D0%B5%20%D1%81%D0%B5%D1%80%D0%B2%D0%B5%D1%80%D0%BE%D0%B2%20%D0%B1%D1%83%D0%B4%D1%83%D1%82%2031.12
