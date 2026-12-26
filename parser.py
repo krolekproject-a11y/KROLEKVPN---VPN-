@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Берёт подписки wl/bl, проверяет через Xray, переименовывает и пишет sub.txt."""
 from datetime import datetime, timedelta, timezone
+import select, sys, termios
+from concurrent.futures import wait, FIRST_COMPLETED
 import base64, json, os, re, shutil, socket, subprocess, tempfile, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlsplit, parse_qs, unquote, quote
@@ -249,11 +251,24 @@ def save(path, title, announce, links, url=""):
         f.write("\n".join(head + links) + "\n")
 
 
+def publish(good):
+    if not good:
+        print("Рабочих пока нет.")
+        return
+    best = sorted(good)
+    save("sub.txt", "KrolekVPN", ANNOUNCE, [r[2] for r in best], ANNOUNCE_URL)
+    telegram = [r[2] for r in best if r[1]][:3]
+    if telegram:
+        save("tg.txt", "🐇ТОЛЬКО TELEGRAM",
+             "Подписка предназначена только для того, чтобы зайти в Telegram!", telegram)
+    print(f"В подписке: {len(good)}. Отправляю...")
+    if os.path.isdir(".git"):
+        subprocess.run("git add *.txt && git commit -qm update; git pull -q --rebase && git push -q", shell=True)
+
+
 def main():
     if not os.path.isfile(XRAY):
         raise SystemExit("Не найден xray: положите его рядом со скриптом.")
-    if not os.path.isfile(HYSTERIA):
-        print("Нет файла hysteria: конфиги Hysteria2 будут пропущены.")
     items = {}
     for url, label in SOURCES:
         for link in fetch(url):
@@ -261,24 +276,26 @@ def main():
             mark = label or label_by_name(link)
             if key not in items or mark.startswith("Белый"):
                 items[key] = (link, mark)
-    print(f"Уникальных: {len(items)}. Проверяю через Xray...")
-    good = []
+    print(f"Уникальных: {len(items)}. Проверяю... Enter: добавить найденное в подписку")
+    keys = sys.stdin.isatty()
+    if keys:
+        termios.tcflush(sys.stdin, termios.TCIFLUSH)  # старые нажатия не считаются
+    good, count = [], 0
     with ThreadPoolExecutor(THREADS) as pool:
-        for i, result in enumerate(pool.map(check, items.values()), 1):
-            if result:
-                good.append(result)
-            if i % 50 == 0 or i == len(items):
-                print(f"{i}/{len(items)}, рабочих: {len(good)}")
-    if not good:
-        raise SystemExit("Рабочих не найдено, старый sub.txt не тронут.")
-    save("sub.txt", "KrolekVPN", ANNOUNCE, [r[2] for r in sorted(good)], ANNOUNCE_URL)
-    telegram = [r[2] for r in sorted(good) if r[1]][:3]  # 3 самых быстрых
-    if telegram:
-        save("tg.txt", "🐇ТОЛЬКО TELEGRAM",
-             "Подписка предназначена только для того, чтобы зайти в Telegram!", telegram)
-    print(f"Готово: {len(good)} в sub.txt, {len(telegram)} в tg.txt")
-    if os.path.isdir(".git"):  # обновить подписку по ссылке
-        subprocess.run("git add *.txt && git commit -m update && git push", shell=True)
+        pending = {pool.submit(check, item) for item in items.values()}
+        while pending:
+            done, pending = wait(pending, timeout=0.5, return_when=FIRST_COMPLETED)
+            for f in done:
+                count += 1
+                if f.result():
+                    good.append(f.result())
+                if count % 50 == 0:
+                    print(f"{count}/{len(items)}, рабочих: {len(good)}")
+            if keys and select.select([sys.stdin], [], [], 0)[0]:
+                sys.stdin.readline()
+                publish(good)
+    publish(good)
+    print("Готово")
 
 
 if __name__ == "__main__":
